@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASE FILE</title>
+<meta name="description" content="CASE FILE · 随机案件推理生成器 — 每局都是一桩独一无二、逻辑可解的悬案">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230c0f14'/%3E%3Crect x='3' y='2' width='10' height='12' rx='1' fill='%23d9b36a'/%3E%3Crect x='5' y='5' width='6' height='1' fill='%230c0f14'/%3E%3Crect x='5' y='7.5' width='6' height='1' fill='%230c0f14'/%3E%3Crect x='5' y='10' width='4' height='1' fill='%230c0f14'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 标题页 ============ -->
+  <section id="screen-title" class="screen active">
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="title-inner">
+      <p class="credit">developed by <b>MOSCATO</b></p>
+      <h1 class="logo">CASE<span>FILE</span></h1>
+      <p class="tagline">随机案件推理生成器 &nbsp;·&nbsp; 每局都是一桩逻辑可解的悬案</p>
+      <p class="sub" id="title-stats">组合空间：正在计算…</p>
+
+      <div class="title-actions">
+        <button id="btn-new" class="btn primary">开始新案件</button>
+        <button id="btn-seed" class="btn">输入种子</button>
+        <button id="btn-import" class="btn">导入剧本</button>
+      </div>
+
+      <div class="howto">
+        <div class="howto-col">
+          <h3>怎么玩</h3>
+          <p>① 查看案件简报：死者、死因、嫌疑人。</p>
+          <p>② <b>阅读</b>：点击左侧地点或嫌疑人，中间会出现一段勘查/口供文本。线索藏在叙述与口供里，不会标出，也不会提示——像侦探一样细读，自己找出疑点。</p>
+          <p>③ <b>记笔记</b>：右侧笔记本可自由书写；也可在阅读窗里<b>划词 → 右键「加入笔记本」</b>。记什么、怎么推理，全凭你自己。</p>
+          <p>④ <b>推理</b>：对照笔记找出矛盾，判断谁在撒谎、为什么撒谎，最后<b>指认</b>真凶。</p>
+        </div>
+        <div class="howto-col">
+          <h3>规则</h3>
+          <p>每局只有 <b>1 次</b> 指认机会，指错案件即悬而未决。</p>
+          <p><b>不是只有凶手会撒谎。</b>有些无辜者会为掩盖私事（秘密约会、惊喜、赌债……）作伪证，戳破的谎言未必等于杀人。</p>
+          <p>同一种子生成完全相同的案件，可分享给朋友比拼；笔记可随时导出为 .txt。</p>
+          <p>真凶必有：现场物证 + 动机 + 被戳穿的伪证；每个无辜者都有证据能洗清嫌疑。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 案件简报 ============ -->
+  <section id="screen-briefing" class="screen">
+    <header class="topbar">
+      <div class="brand">CASE<b>FILE</b></div>
+      <div class="seed-box">种子：<code id="brief-seed">------</code> <button id="btn-copy-seed" class="btn tiny">复制</button></div>
+      <div class="topbar-actions">
+        <button id="btn-brief-export" class="btn tiny">导出剧本</button>
+        <button id="btn-brief-back" class="btn tiny">返回</button>
+      </div>
+    </header>
+    <div class="container">
+      <div id="brief-victim" class="card"></div>
+      <h2 class="section-title">嫌疑人</h2>
+      <div id="brief-suspects" class="suspect-grid"></div>
+      <h2 class="section-title">可调查地点</h2>
+      <div id="brief-locations" class="loc-row"></div>
+      <div class="brief-actions">
+        <button id="btn-start-investigate" class="btn primary big">开始调查</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 调查页 ============ -->
+  <section id="screen-investigation" class="screen">
+    <header class="topbar">
+      <div class="brand">CASE<b>FILE</b></div>
+      <div class="invest-meta">
+        <span>种子：<code id="inv-seed">------</code></span>
+        <span id="inv-attempts">指认机会：❤</span>
+        <span id="inv-progress">搜证 0/0 · 盘问 0/0</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-case-brief" class="btn tiny">案件简报</button>
+        <button id="btn-rel-graph" class="btn tiny">关系图</button>
+        <button id="btn-accuse" class="btn tiny warn">指认凶手</button>
+        <button id="btn-inv-export" class="btn tiny">导出剧本</button>
+        <button id="btn-inv-new" class="btn tiny">新案件</button>
+      </div>
+    </header>
+    <div class="invest-grid">
+      <div class="panel nav-panel">
+        <h3>调查目录</h3>
+        <div class="dir-section">
+          <div class="dir-label">搜证地点</div>
+          <div id="inv-locations" class="dir-list"></div>
+        </div>
+        <div class="dir-section">
+          <div class="dir-label">嫌疑人</div>
+          <div id="inv-suspects" class="dir-list"></div>
+        </div>
+      </div>
+      <div class="panel reader-panel">
+        <div class="reader-head">
+          <h3 id="reader-title">阅读窗</h3>
+          <div class="reader-tools">
+            <button id="btn-add-selection" class="btn tiny">加入选中到笔记</button>
+          </div>
+        </div>
+        <div id="inv-reader" class="reader-prose"></div>
+      </div>
+      <div class="panel notebook-panel">
+        <div class="reader-head">
+          <h3>笔记本 <span class="muted" id="nb-count"></span></h3>
+          <div class="reader-tools">
+            <button id="btn-export-notebook" class="btn tiny">导出日志</button>
+            <button id="btn-clear-notebook" class="btn tiny">清空</button>
+          </div>
+        </div>
+        <textarea id="inv-notebook" class="notebook" placeholder="在这里记下你的推理：谁在撒谎？矛盾点在哪？…也可在中间阅读窗里划词，右键「加入笔记本」。"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 结案页 ============ -->
+  <section id="screen-resolution" class="screen">
+    <header class="topbar">
+      <div class="brand">CASE<b>FILE</b></div>
+      <div class="topbar-actions">
+        <button id="btn-res-again" class="btn tiny primary">再来一局</button>
+        <button id="btn-res-share" class="btn tiny">分享种子</button>
+        <button id="btn-res-export" class="btn tiny">导出剧本</button>
+        <button id="btn-res-home" class="btn tiny">返回标题</button>
+      </div>
+    </header>
+    <div class="container">
+      <div id="res-banner" class="banner"></div>
+      <div id="res-solution" class="card"></div>
+      <h2 class="section-title">完整线索对照（含指向）</h2>
+      <div id="res-clues" class="ledger"></div>
+    </div>
+  </section>
+
+  <!-- ============ 弹窗 ============ -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close">×</button>
+      <h3 id="modal-title">标题</h3>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 划词右键菜单 -->
+  <div id="ctx-menu" class="ctx-menu hidden">
+    <div class="ctx-item" data-act="add">加入笔记本</div>
+    <div class="ctx-item" data-act="copy">复制</div>
+  </div>
+</div>
+
+<script src="js/rng.js"></script>
+<script src="js/data.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/game.js"></script>
+<script src="js/io.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
